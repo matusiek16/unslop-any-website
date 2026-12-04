@@ -1,0 +1,26 @@
+{
+  "name": "",
+  "brand": "",
+  "email": "",
+  "phone": "",
+  "website": "",
+  "handle": "",
+  "accent": "#e8590c",
+  "language": "pl",
+  "pricing": {
+    "currency": "zł",
+    "from": "990",
+    "vat": "23%",
+    "vatIncluded": false,
+    "packages": [
+      { "id": "quick", "name": "Szybkie poprawki", "price": 990, "days": 3, "includes": ["Kolory, kontrast i typografia", "Usunięcie emoji, gradientów i efektów", "Poprawa tekstów w nagłówkach i przyciskach", "Widok na telefonie"] },
+      { "id": "unslop", "name": "Pełny unslop", "price": 2490, "days": 7, "includes": ["Wszystko z Szybkich poprawek", "Nowy układ strony głównej", "Nowa sekcja hero z prawdziwym zdjęciem lub podglądem produktu", "Spójny system odstępów, przycisków i ikon", "Podstawowe SEO: tytuły, opisy, alt"] },
+      { "id": "rebuild", "name": "Nowa strona", "price": 5900, "days": 21, "includes": ["Projekt i wdrożenie całej strony", "Do 6 podstron", "Formularz kontaktowy i analityka", "Szybkie ładowanie i SEO techniczne", "30 dni poprawek po starcie"] }
+    ],
+    "addons": [
+      { "name": "Dodatkowa podstrona", "price": 450 },
+      { "name": "Teksty od copywritera", "price": 600 },
+      { "name": "Opieka miesięczna", "price": 290, "per": "mies." }
+    ]
+  }
+}

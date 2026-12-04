@@ -1,0 +1,9 @@
+node_modules/
+package-lock.json
+config.json
+!config.example.json
+unslop/
+.DS_Store
+*.log
+**/video/.stage-*.html
+**/.compare.html

@@ -1,0 +1,16 @@
+{
+  "name": "unslop-any-website",
+  "description": "Claude Code plugins by matusiek16",
+  "owner": {
+    "name": "matusiek16",
+    "url": "https://github.com/matusiek16"
+  },
+  "plugins": [
+    {
+      "name": "unslop-any-website",
+      "source": "./",
+      "description": "Website audit, redesign concept, before/after video, PDF quote and outreach messages from a single link",
+      "version": "1.0.0"
+    }
+  ]
+}
