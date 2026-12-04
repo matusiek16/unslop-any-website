@@ -63,7 +63,8 @@ const T = {
   pl: { hook: "Naprawiłem Twoją stronę", before: "Przed", after: "Po", issues: "problemów", score: "Wynik", concept: "Koncepcja, nie oficjalna strona", want: "Chcesz taką zmianę?", from: "Wycena" },
   en: { hook: "I fixed your website", before: "Before", after: "After", issues: "issues", score: "Score", concept: "Concept, not the official site", want: "Want this for your site?", from: "Quote" },
 }[lang] || {};
-const srcW = view === "mobile" ? 390 : 1440;
+// Page width in CSS px of the original shot: 390 on phones, 980 when the page has no viewport tag.
+const srcW = before?.[view]?.viewport?.width || (view === "mobile" ? 390 : 1440);
 const sizes = { vertical: [540, 960], wide: [960, 540], square: [720, 720] };
 const [W, H] = sizes[format] || sizes.vertical;
 
@@ -76,13 +77,15 @@ for (const s of [...signals].sort((a, b) => b.severity - a.severity)) {
   const sameType = picked.filter((p) => p.type === s.type).length;
   if (!overlaps && sameType < 2) picked.push(s);
 }
+const EN = { "gradient-text": "Gradient text", "heavy-heading": "Heavy heading", "tracked-caps": "Spaced caps", emoji: "Emoji as icon", exclamation: "Exclamation marks", hype: "Empty buzzwords", italic: "Italic emphasis", contrast: "Low contrast", gradient: "Color gradient", glow: "Glow", glass: "Glassmorphism", "loop-motion": "Looping animation", "transition-all": "transition: all", alt: "Missing alt", "tap-targets": "Tiny tap targets", h1: "H1 issue", overflow: "Overflows the screen" };
+const label = (s) => (lang === "en" && EN[s.type] ? EN[s.type] : short(s.label));
 const short = (label) => label.replace(/\s*\(.*\)$/, "").replace(/^Słaby kontrast.*/, "Słaby kontrast").replace(/^Low contrast.*/, "Low contrast");
 const fixList = (fixes.fixes && fixes.fixes.length ? fixes.fixes : [...new Set(signals.map((s) => s.label.replace(/\s\d.*$/, "")))].slice(0, 5)).slice(0, 5);
 const price = fixes.price || (config.pricing?.from ? `${lang === "pl" ? "od" : "from"} ${config.pricing.from} ${config.pricing.currency || "zł"}` : "");
 const contact = [config.website, config.email, config.phone, config.handle].filter(Boolean);
 
 const data = {
-  W, H, style, srcW, domain, T, picked: picked.map((s) => ({ ...s, label: short(s.label) })), fixList, price, contact,
+  W, H, style, srcW, domain, T, picked: picked.map((s) => ({ ...s, label: label(s) })), fixList, price, contact,
   beforeScore: before?.score ?? null, afterScore: afterSnap?.score ?? null,
   hook: fixes.hook || T.hook, cta: fixes.cta || T.want, name: config.name || "", credit: config.credit ?? "",
   before: pathToFileURL(beforeImg).href, after: pathToFileURL(afterImg).href,
@@ -93,6 +96,10 @@ const [bw, bh] = pngSize(beforeImg);
 const [aw, ah] = pngSize(afterImg);
 data.beforeH = (bh / bw) * srcW;
 data.afterH = (ah / aw) * srcW;
+// Stop scrolling where the content ends, not at an empty tail of the page.
+const contentEnd = (snap, h) => (snap?.[view]?.contentBottom ? Math.min(h, snap[view].contentBottom + 48) : h);
+data.beforeEnd = contentEnd(before, data.beforeH);
+data.afterEnd = contentEnd(afterSnap, data.afterH);
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0}
@@ -168,7 +175,7 @@ if (S === "split") {
   const t1 = el("div", "pill"); t1.textContent = D.T.before; Object.assign(t1.style, { left: pad + "px", top: "24px", background: "#2a2a2e", color: "#ededed" });
   const t2 = el("div", "pill"); t2.textContent = D.T.after; Object.assign(t2.style, { left: pad + w + gap + "px", top: "24px" });
   const end = endCard();
-  const maxA = Math.max(0, D.beforeH * ka - A.h), maxB = Math.max(0, D.afterH * kb - B.h);
+  const maxA = Math.max(0, D.beforeEnd * ka - A.h), maxB = Math.max(0, D.afterEnd * kb - B.h);
   render = (t) => {
     const p = ease(seg(t, 1, 8));
     la.style.transform = "translateY(" + -p * Math.min(maxA, A.h * 3) + "px)";
@@ -215,7 +222,7 @@ if (S === "split") {
   const handle = el("div", "handle", F.vp); handle.style.opacity = 0; handle.style.top = "0"; handle.style.height = "100%";
   const knob = el("div", "knob", handle); Object.assign(knob.style, { left: "-14px", top: "50%" });
 
-  const maxB = Math.max(0, D.beforeH * k - F.h), maxA = Math.max(0, D.afterH * k - F.h);
+  const maxB = Math.max(0, D.beforeEnd * k - F.h), maxA = Math.max(0, D.afterEnd * k - F.h);
   const scrollB = Math.min(maxB, F.h * 2.2), scrollA = Math.min(maxA, F.h * 2.6);
   const tl = classic
     ? { hook: [0, 0], b0: 0.3, b1: 3.0, back: 3.6, w0: 3.9, w1: 6.6, a0: 7.0, a1: 10.2, end: 10.6, dur: 13.5 }
@@ -225,7 +232,7 @@ if (S === "split") {
     words.forEach((w, i) => { const p = out(seg(t, 0.15 + i * 0.12, 0.45 + i * 0.12)); const gone = ease(seg(t, tl.hook[1] - 0.35, tl.hook[1])); w.style.opacity = classic ? 0 : p * (vertical ? 1 : 1 - gone); w.style.transform = "translateY(" + (1 - p) * 18 + "px)"; });
     chip.style.opacity = classic ? 0 : out(seg(t, 0.8, 1.2)) * (vertical ? 1 : 1 - ease(seg(t, tl.hook[1] - 0.35, tl.hook[1])));
     F.win.style.opacity = classic || vertical ? 1 : ease(seg(t, tl.hook[1] - 0.3, tl.hook[1]));
-    F.vp.style.filter = !classic && t < tl.hook[1] ? "blur(" + (1 - ease(seg(t, tl.hook[1] - 0.5, tl.hook[1]))) * 6 + "px) brightness(.6)" : "none";
+    F.vp.style.filter = !classic && t < tl.hook[1] ? "blur(" + (1 - ease(seg(t, tl.hook[1] - 0.5, tl.hook[1]))) * 3 + "px) brightness(.82)" : "none";
     // Before scroll down and back
     let y = 0;
     if (t < tl.b1) y = ease(seg(t, tl.b0 + 0.3, tl.b1)) * scrollB;

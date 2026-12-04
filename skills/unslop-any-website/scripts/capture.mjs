@@ -202,6 +202,7 @@ function analyse() {
     lang: doc.lang || "",
     description: meta("description"),
     viewport: { width: W, height: innerHeight, pageHeight: pageH },
+    contentBottom: Math.round(Math.max(0, ...textEls.concat(imgs).map((el) => el.getBoundingClientRect().bottom + scrollY))),
     headings: [...document.querySelectorAll("h1, h2, h3")].filter(visible).slice(0, 40).map((h) => ({ tag: h.tagName.toLowerCase(), text: text(h).slice(0, 160) })),
     nav: [...document.querySelectorAll("nav a, header a")].filter(visible).slice(0, 20).map((a) => ({ text: text(a).slice(0, 40), href: a.href })),
     ctas: ctas.slice(0, 20).map((el) => text(el)),
@@ -304,9 +305,17 @@ try {
 
   if (!quick) {
     const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, locale: "pl-PL" });
-    const mpage = await mobile.newPage();
+    let mpage = await mobile.newPage();
     await mpage.goto(target, { waitUntil: "load", timeout: 45000 });
     await settle(mpage);
+    // Without a viewport meta tag a phone lays the page out 980px wide and shows it
+    // zoomed out. Reproduce that, so the shot shows the whole page instead of a crop.
+    if (!(await mpage.evaluate(() => !!document.querySelector('meta[name="viewport"]')))) {
+      const zoomed = await browser.newContext({ viewport: { width: 980, height: Math.round((980 * 844) / 390) }, deviceScaleFactor: 780 / 980, hasTouch: true, colorScheme: scheme, locale: "pl-PL" });
+      mpage = await zoomed.newPage();
+      await mpage.goto(target, { waitUntil: "load", timeout: 45000 });
+      await settle(mpage);
+    }
     result.mobile = await mpage.evaluate(analyse);
     delete result.mobile.text;
     await shoot(mpage, "mobile");
