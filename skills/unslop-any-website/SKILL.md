@@ -1,7 +1,7 @@
 ---
 name: unslop-any-website
 description: Bierze link do dowolnej publicznej strony, zapisuje to, co widzi zwykły odwiedzający (zrzuty, treść, automatyczne wykrycie „AI slopu” i błędów), robi audyt, projektuje poprawioną koncepcję strony, renderuje filmik przed/po (styl „Naprawiłem Twoją stronę” / „I fixed your website”, suwak albo podział ekranu), obrazek do posta, wycenę w PDF i gotowe wiadomości do właściciela. Użyj, gdy użytkownik wpisuje /unslop-any-website <url>, prosi o „unslop strony”, audyt i wycenę poprawek strony, filmik przed/po, ofertę dla firmy ze słabą stroną albo szukanie klientów na redesign. Also use for "unslop this website", "I fixed your website video", "website redesign pitch", "quote for website fixes".
-argument-hint: "<url> [--video ifixed|classic|split|all] [--lang pl|en] [--package quick|unslop|rebuild] [--go] [--no-video] [--no-quote] [--owner-ok]"
+argument-hint: "<url> [--price 1500] [--video ifixed|classic|split|all] [--lang pl|en] [--package quick|unslop|rebuild] [--watermark tekst] [--go] [--no-video] [--no-quote] [--owner-ok]"
 ---
 
 # Unslop Any Website
@@ -32,6 +32,11 @@ Pierwszy argument to URL (sama domena też zadziała). Flagi:
 | `--no-video`, `--no-quote` | pomija filmik albo wycenę |
 | `--lang en` | filmik, wycena i wiadomości po angielsku |
 | `--package quick\|unslop\|rebuild` | wymusza pakiet |
+| `--price 1500` | cena bez pytania (kwota w walucie z configu) |
+| `--discount 10%` albo `--discount 300` | rabat w wycenie bez pytania |
+| `--no-price` | bez ceny na planszy filmiku (w wycenie zostaje) |
+| `--watermark "Tekst"` | inny tekst znaku wodnego niż w configu |
+| `--no-watermark` | bez znaku wodnego |
 | `--go` | bez pytania o akceptację karty projektu |
 | `--owner-ok` | właściciel się zgodził, więc blokada w robots.txt jest tylko ostrzeżeniem |
 | `--music plik.mp3` | podkład do filmiku (tylko muzyka, do której użytkownik ma prawa) |
@@ -125,6 +130,26 @@ node <skill>/scripts/capture.mjs unslop/<domena>/after/index.html unslop/<domena
 
 Obejrzyj `desktop-fold.png` i `mobile-fold.png`. Wynik powinien wynosić co najmniej 85. Wszystko, co zostało z audytu, poprawiasz.
 
+### 4a. Cena (zapytaj użytkownika)
+
+Zanim zrobisz filmik i wycenę, zapytaj użytkownika o cenę narzędziem do pytań (jeśli go nie masz, zapytaj zwykłym tekstem i poczekaj). Nie pytasz tylko wtedy, gdy podał `--price` albo ma w configu `"askPrice": false` (wtedy bierzesz pakiet według wyniku), albo gdy napisał `--go`, a w configu jest cennik.
+
+Zadaj jedno pytanie z trzema częściami:
+
+1. **Cena.** Opcje to pakiety z configu, np. „Pełny unslop, 2490 zł netto, 7 dni”, przy czym pakiet pasujący do wyniku audytu ma dopisek „(polecane)” i jest pierwszy. Ostatnia opcja to „Własna kwota”. Jeśli użytkownik ją wybierze, dopytaj o kwotę i czas realizacji.
+2. **Rabat.** Brak, „10% na start”, „Własny”.
+3. **Cena w filmiku.** „Pokaż »od X zł«”, „Pokaż dokładną cenę”, „Bez ceny w filmiku (tylko w wycenie)”.
+
+Pod pytaniem napisz w jednym zdaniu, dlaczego polecasz ten pakiet (wynik i najważniejsze problemy). Wybraną cenę, rabat i decyzję o filmiku stosujesz w krokach 5 i 7: w `fixes.json` jako `price` (pusty tekst `""` oznacza brak ceny w filmiku), a w `quote.json` jako `items` i `discount`.
+
+### Znak wodny
+
+Filmiki i obrazek przed/po dostają znak wodny z `config.watermark`:
+- w rogu: tekst (domyślnie `brand`, potem `name`, potem `handle`) i opcjonalnie logo (`logo`: ścieżka do PNG lub SVG),
+- delikatny, powtarzany ukośnie napis na koncepcji (`tile`), żeby właściciel nie mógł wziąć koncepcji z filmiku i oddać jej komuś innemu do wdrożenia.
+
+Jeśli w configu nie ma żadnej nazwy, przed pierwszym renderem zapytaj, jaki tekst wstawić, albo zaproponuj `/unslop-setup`. Do publicznych postów (`/unslop-case-study`) zostaw znak wodny, bo to Twoja reklama.
+
 ### 5. Filmik
 
 Zapisz `fixes.json` z 4–5 krótkimi etykietami (do ok. 22 znaków) tego, co faktycznie poprawiłeś, i ceną:
@@ -132,6 +157,8 @@ Zapisz `fixes.json` z 4–5 krótkimi etykietami (do ok. 22 znaków) tego, co fa
 ```json
 { "fixes": ["Czytelny kontrast", "Bez emoji i gradientów", "Konkretny nagłówek", "Działa na telefonie"], "price": "od 2 490 zł", "cta": "Chcesz taką zmianę?" }
 ```
+
+Cena w `price` pochodzi z kroku 4a. Przy rabacie możesz napisać np. `"2 241 zł (−10% na start)"`.
 
 Opcjonalny klucz `"hook"` zamienia tekst otwierający.
 
@@ -141,7 +168,7 @@ node <skill>/scripts/video.mjs unslop/<domena> --style classic
 node <skill>/scripts/video.mjs unslop/<domena> --style split --format square
 ```
 
-Opcje: `--format vertical|wide|square`, `--view desktop|mobile`, `--lang en`, `--music plik`, `--anon`, `--preview` (podgląd w oknie, tylko na komputerze z ekranem).
+Opcje: `--format vertical|wide|square`, `--view desktop|mobile`, `--lang en`, `--music plik`, `--anon`, `--price "tekst"`, `--no-price`, `--watermark "tekst"`, `--watermark-logo plik.png`, `--watermark-pos top-left|top-right|bottom-left|bottom-right`, `--no-watermark`, `--no-tile`, `--preview` (podgląd w oknie, tylko na komputerze z ekranem).
 
 Wyciągnij 4–6 klatek (`ffmpeg -ss <s> -i plik.mp4 -frames:v 1 klatka.png`) i obejrzyj je. Sprawdź, czy napisy nie nachodzą na siebie, czy ramki trafiają w błędy i czy plansza końcowa ma kontakt. Chybione ramki usuń ze `snapshot.json`, uruchom `--rescore` i wyrenderuj ponownie.
 
@@ -155,7 +182,7 @@ Formaty: `post` (1080×1350), `story` (1080×1920), `wide` (1920×1080).
 
 ### 7. Wycena
 
-Pakiet z `pricing.packages` w configu: `quick` przy wyniku 60–85, `unslop` przy 35–60, `rebuild` poniżej 35 albo przy poważnych problemach technicznych (brak HTTPS, brak widoku mobilnego). `--package` ma pierwszeństwo. Zapisz `quote.json` (schemat na górze `scripts/quote.mjs`): `intro` w dwóch zdaniach, 3–5 `findings` z audytu, `items` z pakietem i tylko sensownymi dodatkami, `days`, `validDays: 14`, numer `RRRR/MM/NNN`.
+Cena i rabat pochodzą z kroku 4a. Jeśli go pominięto, pakiet wybierasz z `pricing.packages` w configu: `quick` przy wyniku 60–85, `unslop` przy 35–60, `rebuild` poniżej 35 albo przy poważnych problemach technicznych (brak HTTPS, brak widoku mobilnego). `--package` ma pierwszeństwo. Zapisz `quote.json` (schemat na górze `scripts/quote.mjs`): `intro` w dwóch zdaniach, 3–5 `findings` z audytu, `items` z pakietem i tylko sensownymi dodatkami, `days`, `validDays: 14`, numer `RRRR/MM/NNN`, `discount` (np. `{ "label": "Rabat na start", "percent": 10 }`) i `payment` (domyślnie `config.payment`).
 
 ```bash
 node <skill>/scripts/quote.mjs unslop/<domena>
@@ -167,7 +194,7 @@ Na podstawie [templates/pitch-pl.md](templates/pitch-pl.md) albo [templates/pitc
 
 ### 9. Raport
 
-Krótko: wynik przed i po, 3 największe zmiany, pakiet i cena, pytania do właściciela, lista plików z pełnymi ścieżkami. Przypomnij, że wiadomości wysyła sam użytkownik.
+Krótko: wynik przed i po, 3 największe zmiany, pakiet, cena i rabat, pytania do właściciela, lista plików z pełnymi ścieżkami. Przypomnij, że wiadomości wysyła sam użytkownik.
 
 ## Tryby
 
@@ -180,6 +207,7 @@ Komendy pluginu uruchamiają ten skill w trybie. Robisz kroki danego trybu, a br
 | `/unslop-video <url lub folder> [styl] [format]` | 5 |
 | `/unslop-compare <folder> [format]` | 6 |
 | `/unslop-quote <folder> [pakiet]` | 7 |
+| `/unslop-price <folder> [kwota] [rabat]` | 4a, potem ponownie 5 i 7 |
 | `/unslop-pitch <folder> [kanał] [język]` | 8 |
 | `/unslop-leads <plik lub adresy>` | krok 1 z `--quick` dla każdego adresu (najwyżej 25, po kolei), potem `unslop/leads.csv` |
 | `/unslop-followup <folder> <odpowiedź>` | następna wiadomość |

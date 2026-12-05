@@ -22,16 +22,24 @@ const snap = JSON.parse(readFileSync(join(dir, "before", "snapshot.json"), "utf8
 const domain = (() => { try { return new URL(snap.url).host.replace(/^www\./, ""); } catch { return ""; } })();
 const t = lang === "pl" ? ["Przed", "Po", "Koncepcja"] : ["Before", "After", "Concept"];
 const side = format === "wide";
+const wmConf = config.watermark || {};
+const wmText = args.includes("--no-watermark") || wmConf.enabled === false ? "" : opt("watermark", wmConf.text || config.brand || config.name || config.handle || "");
+const escX = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const tileSvg = wmText && wmConf.tile !== false && !args.includes("--no-tile")
+  ? `url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='240' height='130'><text x='120' y='70' text-anchor='middle' transform='rotate(-24 120 65)' font-family='Arial,sans-serif' font-size='17' font-weight='700' fill='white'>${escX(wmText)}</text></svg>`)}")`
+  : "";
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0}body{width:${W}px;height:${H}px;background:#111113;font-family:"Inter","Helvetica Neue",Arial,sans-serif;color:#ededed;padding:24px;display:flex;flex-direction:column;gap:12px}
 .g{flex:1;display:grid;${side ? "grid-template-columns:1fr 1fr" : "grid-template-rows:1fr 1fr"};gap:12px;min-height:0}
 .c{position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:#fff}
 .c img{width:100%;height:100%;object-fit:cover;object-position:top}
 .l{position:absolute;left:10px;top:10px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:6px}
+.t{position:absolute;inset:0;background-repeat:repeat;mix-blend-mode:difference;opacity:.14}
+.w{font-weight:600;color:#ededed}
 .f{display:flex;justify-content:space-between;font-size:12px;color:#a1a1a6}
 </style></head><body><div class="g">
 <div class="c"><img src="${pathToFileURL(b).href}"><span class="l" style="background:#ff3b30;color:#fff">${t[0]}</span></div>
-<div class="c"><img src="${pathToFileURL(a).href}"><span class="l" style="background:#ededed;color:#111">${t[1]}</span><span class="l" style="left:auto;right:10px;top:auto;bottom:10px;background:rgba(0,0,0,.55);color:#fff;font-weight:400;font-size:9px">${t[2]}</span></div>
+<div class="c"><img src="${pathToFileURL(a).href}">${tileSvg ? `<div class="t" style="background-image:${tileSvg.replace(/"/g, "&quot;")}"></div>` : ""}<span class="l" style="background:#ededed;color:#111">${t[1]}</span><span class="l" style="left:auto;right:10px;top:auto;bottom:10px;background:rgba(0,0,0,.55);color:#fff;font-weight:400;font-size:9px">${t[2]}</span></div>
 </div><div class="f"><span>${domain}</span><span>${[config.name, config.handle || config.website].filter(Boolean).join(" · ")}</span></div></body></html>`;
 const stage = join(dir, ".compare.html");
 writeFileSync(stage, html);

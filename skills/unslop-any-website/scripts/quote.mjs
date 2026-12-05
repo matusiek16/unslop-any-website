@@ -10,7 +10,9 @@
 //   "intro": "Two sentences on what is wrong and what changes.",
 //   "findings": [{ "title": "Słaby kontrast", "detail": "Szary tekst na granatowym tle, 2,6:1" }],
 //   "items": [{ "name": "Pełny unslop", "desc": "...", "price": 2490, "qty": 1 }],
-//   "days": 7, "validDays": 14, "notes": "..."
+//   "days": 7, "validDays": 14, "notes": "...",
+//   "discount": { "label": "Rabat na start", "percent": 10 }   (or "amount": 300),
+//   "payment": "50% zaliczki, 50% po odbiorze"   (default: config.payment)
 // }
 import { existsSync, readFileSync, writeFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -38,16 +40,21 @@ const L = {
 const money = (n) => new Intl.NumberFormat(lang === "pl" ? "pl-PL" : "en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).format(n) + " " + cur;
 const esc = (s = "") => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 const items = q.items || [];
-const sum = items.reduce((a, i) => a + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
+const subtotal = items.reduce((a, i) => a + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
+const d = q.discount || null;
+const discountValue = d ? Math.round((d.amount ? Number(d.amount) : (subtotal * Number(d.percent || 0)) / 100) * 100) / 100 : 0;
+const sum = subtotal - discountValue;
+const payment = q.payment ?? c.payment ?? "";
 const today = new Date();
 const valid = new Date(today.getTime() + (q.validDays || 14) * 864e5);
 const fmtDate = (d) => d.toLocaleDateString(lang === "pl" ? "pl-PL" : "en-GB");
 const img = (p) => (existsSync(p) ? "data:image/png;base64," + readFileSync(p).toString("base64") : "");
 const beforeImg = img(join(dir, "before", "desktop-fold.png"));
 const afterImg = img(join(dir, "after", "shots", "desktop-fold.png"));
-const totals = vatRate && !vatIncluded
+const discountRow = discountValue ? `<tr><td colspan=3>${esc(d.label || (lang === "pl" ? "Rabat" : "Discount"))}${d.percent && !d.amount ? ` ${d.percent}%` : ""}</td><td>−${money(discountValue)}</td></tr>` : "";
+const totals = discountRow + (vatRate && !vatIncluded
   ? `<tr><td colspan=3>${L.net}</td><td>${money(sum)}</td></tr><tr><td colspan=3>${L.vat} ${Math.round(vatRate * 100)}%</td><td>${money(sum * vatRate)}</td></tr><tr class=t><td colspan=3>${L.gross}</td><td>${money(sum * (1 + vatRate))}</td></tr>`
-  : `<tr class=t><td colspan=3>${L.total}</td><td>${money(sum)}</td></tr>`;
+  : `<tr class=t><td colspan=3>${L.total}</td><td>${money(sum)}</td></tr>`);
 
 const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(L.title)} ${esc(q.number || "")}</title><style>
 @page{size:A4;margin:16mm}
@@ -75,6 +82,7 @@ ${(q.findings || []).length ? `<h2>${L.found}</h2><ul>${q.findings.map((f) => `<
 ${items.map((i) => `<tr><td><b>${esc(i.name)}</b>${i.desc ? `<br><span class="muted">${esc(i.desc)}</span>` : ""}</td><td></td><td>${i.qty || 1}</td><td>${money((Number(i.price) || 0) * (Number(i.qty) || 1))}</td></tr>`).join("")}
 ${totals}</table>
 ${q.days ? `<p><span class="muted">${L.time}:</span> ${q.days} ${L.days}</p>` : ""}
+${payment ? `<p><span class="muted">${lang === "pl" ? "Płatność" : "Payment"}:</span> ${esc(payment)}</p>` : ""}
 <div class="box"><b>${L.next}</b><br>${esc(q.next || L.nextText)}</div>
 ${q.notes ? `<p class="muted">${esc(q.notes)}</p>` : ""}
 <div class="legal">${L.legal}</div>

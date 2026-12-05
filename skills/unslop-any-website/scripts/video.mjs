@@ -5,6 +5,10 @@
 // usage: node video.mjs <project dir> [--style ifixed|classic|split] [--format vertical|wide|square]
 //        [--view desktop|mobile] [--lang pl|en] [--fps 30] [--music track.mp3] [--out file.mp4] [--preview] [--anon]
 //   --anon hides the domain, for public posts without the owner's permission
+//   --watermark "Text"   your name or brand in the corner (default: config.watermark.text, brand, name or handle)
+//   --watermark-logo f   a PNG/SVG logo next to the text     --watermark-pos top-left|top-right|bottom-left|bottom-right
+//   --no-watermark       no corner mark                       --no-tile   no faint repeated mark over the concept
+//   --price "od 1 500 zł" price on the end card               --no-price  no price on the end card
 //
 // Project dir layout:
 //   before/desktop-full.png, before/mobile-full.png, before/snapshot.json   (capture.mjs <url> before)
@@ -81,13 +85,25 @@ const EN = { "gradient-text": "Gradient text", "heavy-heading": "Heavy heading",
 const label = (s) => (lang === "en" && EN[s.type] ? EN[s.type] : short(s.label));
 const short = (label) => label.replace(/\s*\(.*\)$/, "").replace(/^Słaby kontrast.*/, "Słaby kontrast").replace(/^Low contrast.*/, "Low contrast");
 const fixList = (fixes.fixes && fixes.fixes.length ? fixes.fixes : [...new Set(signals.map((s) => s.label.replace(/\s\d.*$/, "")))].slice(0, 5)).slice(0, 5);
-const price = fixes.price || (config.pricing?.from ? `${lang === "pl" ? "od" : "from"} ${config.pricing.from} ${config.pricing.currency || "zł"}` : "");
+const defaultPrice = config.pricing?.from ? `${lang === "pl" ? "od" : "from"} ${config.pricing.from} ${config.pricing.currency || "zł"}` : "";
+const price = args.includes("--no-price") ? "" : opt("price", "price" in fixes ? fixes.price || "" : defaultPrice);
+const wmConf = config.watermark || {};
+const wmOff = args.includes("--no-watermark") || wmConf.enabled === false;
+const wmLogo = opt("watermark-logo", wmConf.logo || "");
+const watermark = wmOff ? null : {
+  text: opt("watermark", wmConf.text || config.brand || config.name || config.handle || ""),
+  logo: wmLogo && existsSync(resolve(wmLogo.replace(/^~/, process.env.HOME || ""))) ? pathToFileURL(resolve(wmLogo.replace(/^~/, process.env.HOME || ""))).href : "",
+  pos: opt("watermark-pos", wmConf.position || "bottom-right"),
+  opacity: Number(wmConf.opacity ?? 0.7),
+  tile: !args.includes("--no-tile") && wmConf.tile !== false,
+};
+if (watermark && !watermark.text && !watermark.logo) watermark.text = "";
 const contact = [config.website, config.email, config.phone, config.handle].filter(Boolean);
 
 const data = {
   W, H, style, srcW, domain, T, picked: picked.map((s) => ({ ...s, label: label(s) })), fixList, price, contact,
   beforeScore: before?.score ?? null, afterScore: afterSnap?.score ?? null,
-  hook: fixes.hook || T.hook, cta: fixes.cta || T.want, name: config.name || "", credit: config.credit ?? "",
+  hook: fixes.hook || T.hook, cta: fixes.cta || T.want, name: config.name || "", credit: config.credit ?? "", watermark,
   before: pathToFileURL(beforeImg).href, after: pathToFileURL(afterImg).href,
   beforeH: 0, afterH: 0, accent: config.accent || "#e8590c",
 };
@@ -127,6 +143,9 @@ html,body{width:${W}px;height:${H}px;overflow:hidden;background:#111113;font-fam
 .fix i:after{content:"";position:absolute;left:4px;top:2px;width:4px;height:7px;border:solid #111;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .score{position:absolute;font-size:12px;color:#a1a1a6;background:#1c1c1f;border:1px solid rgba(255,255,255,.1);padding:6px 10px;border-radius:8px;font-variant-numeric:tabular-nums}
 .score b{font-size:16px;color:#ededed;margin-left:6px}
+.wm{position:absolute;z-index:50;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
+.wm img{height:20px;width:auto;display:block}
+.tile{position:absolute;inset:0;background-repeat:repeat;pointer-events:none;mix-blend-mode:difference;opacity:0}
 .concept{position:absolute;right:8px;bottom:8px;font-size:9px;color:#fff;background:rgba(0,0,0,.55);padding:3px 6px;border-radius:4px}
 .end{position:absolute;inset:0;background:#111113;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:40px}
 .end h2{font-weight:600;letter-spacing:-.02em;line-height:1.05}
@@ -174,13 +193,17 @@ if (S === "split") {
   const la = pageLayer(A.vp, D.before), lb = pageLayer(B.vp, D.after);
   const t1 = el("div", "pill"); t1.textContent = D.T.before; Object.assign(t1.style, { left: pad + "px", top: "24px", background: "#2a2a2e", color: "#ededed" });
   const t2 = el("div", "pill"); t2.textContent = D.T.after; Object.assign(t2.style, { left: pad + w + gap + "px", top: "24px" });
+  const tileB = tileLayer(B.vp);
   const end = endCard();
+  const wm = wmEl();
   const maxA = Math.max(0, D.beforeEnd * ka - A.h), maxB = Math.max(0, D.afterEnd * kb - B.h);
   render = (t) => {
     const p = ease(seg(t, 1, 8));
     la.style.transform = "translateY(" + -p * Math.min(maxA, A.h * 3) + "px)";
     lb.style.transform = "translateY(" + -p * Math.min(maxB, B.h * 3) + "px)";
     end.style.opacity = ease(seg(t, 9, 9.6));
+    if (tileB) tileB.style.opacity = 0.14;
+    if (wm) wm.style.opacity = D.watermark.opacity * (1 - ease(seg(t, 9, 9.6)));
   };
   render.duration = 12;
 } else {
@@ -195,6 +218,7 @@ if (S === "split") {
   const bl = pageLayer(F.vp, D.before);
   const al = pageLayer(F.vp, D.after); al.style.opacity = 0;
   const bs = bands(F.vp, D.after, F.h);
+  const tile = tileLayer(F.vp);
   const marks = el("div", "layer", F.vp);
   const scan = el("div", "scan", F.vp); scan.style.opacity = 0;
   const concept = el("div", "concept", F.vp); concept.textContent = D.T.concept; concept.style.opacity = 0;
@@ -217,6 +241,7 @@ if (S === "split") {
   else { Object.assign(score.style, { left: fx + fw + 20 + "px", top: fy + "px" }); Object.assign(fixesBox.style, { left: fx + fw + 20 + "px", top: fy + 50 + "px", width: D.W - fx - fw - 44 + "px" }); }
   const fixEls = D.fixList.map((f) => { const n = el("div", "fix", fixesBox, "<i></i><span>" + f + "</span>"); n.style.opacity = 0; return n; });
   const end = endCard();
+  const wm = wmEl();
 
   const classic = S === "classic";
   const handle = el("div", "handle", F.vp); handle.style.opacity = 0; handle.style.top = "0"; handle.style.height = "100%";
@@ -279,9 +304,30 @@ if (S === "split") {
     score.style.opacity = classic ? 0 : out(seg(t, tl.b0 + 0.3, tl.b0 + 0.7));
     fixEls.forEach((f, i) => { const q = out(seg(t, tl.w0 + 0.3 + i * 0.35, tl.w0 + 0.6 + i * 0.35)); f.style.opacity = classic ? 0 : q; f.style.transform = "translateY(" + (1 - q) * 8 + "px)"; });
     end.style.opacity = ease(seg(t, tl.end, tl.end + 0.5));
+    if (tile) tile.style.opacity = 0.14 * (t >= tl.a0 ? 1 : p);
+    if (wm) wm.style.opacity = D.watermark.opacity * (1 - ease(seg(t, tl.end, tl.end + 0.5))) * (classic || t > 0.6 ? 1 : 0);
     end.querySelectorAll(".r").forEach((n, i) => { const q = out(seg(t, tl.end + 0.3 + i * 0.15, tl.end + 0.7 + i * 0.15)); n.style.opacity = q; n.style.transform = "translateY(" + (1 - q) * 10 + "px)"; });
   };
   render.duration = tl.dur;
+}
+function esc(v) { return String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function tileLayer(vp) {
+  const w = D.watermark;
+  if (!w || !w.tile || !w.text) return null;
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='240' height='130'><text x='120' y='70' text-anchor='middle' transform='rotate(-24 120 65)' font-family='Arial,sans-serif' font-size='17' font-weight='700' fill='white'>" + esc(w.text) + "</text></svg>";
+  const t = el("div", "tile", vp);
+  t.style.backgroundImage = "url('data:image/svg+xml;utf8," + encodeURIComponent(svg).replace(/'/g, "%27") + "')";
+  return t;
+}
+function wmEl() {
+  const w = D.watermark;
+  if (!w || (!w.text && !w.logo)) return null;
+  const n = el("div", "wm", root, (w.logo ? '<img src="' + w.logo + '">' : "") + (w.text ? "<span>" + esc(w.text) + "</span>" : ""));
+  const [v, h] = w.pos.split("-");
+  n.style[v === "top" ? "top" : "bottom"] = "14px";
+  n.style[h === "left" ? "left" : "right"] = "16px";
+  n.style.opacity = 0;
+  return n;
 }
 function endCard() {
   const e = el("div", "end");

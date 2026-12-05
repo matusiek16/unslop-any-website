@@ -19,7 +19,8 @@
 | **Redesigned concept** | A new single-file HTML page built from the visible content, with industry palettes, Polish-ready fonts and a mobile layout. Marked `noindex` and labelled as a concept. |
 | **Videos** | `ifixed` (9:16, red markers → a wave of fixes → score jump → price card), `classic` (16:9 slider), `split` (side by side). Rendered frame by frame, so the motion is smooth on any machine. |
 | **Before/after image** | Post 1080×1350, story 1080×1920 or wide 1920×1080. |
-| **PDF quote** | Your packages, net and gross with VAT, before/after thumbnails, findings. |
+| **Your price, your brand** | Claude asks what price to quote (your packages or a custom amount, plus an optional discount) before it renders anything. Videos and images carry your name or logo as a watermark, and a faint repeated mark over the concept so it cannot be handed to someone else to build. |
+| **PDF quote** | Your packages, discount, net and gross with VAT, payment terms, before/after thumbnails, findings. |
 | **Outreach** | Permission-first email and DM, the offer after a yes, a follow-up, a call script and objection handling (PL and EN). |
 
 ## Commands
@@ -32,13 +33,14 @@
 | `/unslop-video <folder> [ifixed\|classic\|split\|all]` | Before/after videos |
 | `/unslop-compare <folder> [post\|story\|wide]` | Before/after image |
 | `/unslop-quote <folder> [quick\|unslop\|rebuild]` | PDF quote |
+| `/unslop-price <folder> [amount] [discount]` | Change the price or discount and re-render the videos and quote |
 | `/unslop-pitch <folder> [email\|dm\|linkedin\|phone]` | Messages to the owner |
 | `/unslop-leads <file with URLs>` | Quick audit of up to 25 sites, ranked leads in a CSV |
 | `/unslop-followup <folder> <their reply>` | Next message |
 | `/unslop-case-study <folder>` | LinkedIn post, Instagram carousel, TikTok caption |
 | `/unslop-setup` | Your details, prices and dependencies |
 
-Flags for the main command: `--video all`, `--lang en`, `--package rebuild`, `--go` (no questions), `--no-video`, `--no-quote`, `--owner-ok`, `--music track.mp3`.
+Flags for the main command: `--price 1500`, `--discount 10%`, `--watermark "Your Studio"`, `--no-price`, `--video all`, `--lang en`, `--package rebuild`, `--go` (no questions), `--no-video`, `--no-quote`, `--owner-ok`, `--music track.mp3`.
 
 ## Install
 

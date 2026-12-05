@@ -17,7 +17,8 @@
 - **Koncepcję** w jednym pliku HTML, z paletami dla branż, krojami z polskimi znakami i widokiem mobilnym.
 - **Filmiki**: `ifixed` (pionowy, czerwone ramki, fala zmian, wynik i plansza z ceną), `classic` (suwak) i `split` (obok siebie).
 - **Obrazek przed/po** w formatach post, story i 16:9.
-- **Wycenę w PDF** z Twoimi pakietami, netto, VAT i brutto.
+- **Twoją cenę i Twoją markę**: zanim cokolwiek wyrenderuje, Claude pyta, jaką cenę wystawić (Twój pakiet albo własna kwota, opcjonalnie rabat). Filmiki i obrazki mają znak wodny z Twoją nazwą lub logo, a na koncepcji jest delikatny powtarzany napis, żeby klient nie oddał jej komuś innemu do wdrożenia.
+- **Wycenę w PDF** z Twoimi pakietami, rabatem, netto, VAT, brutto i warunkami płatności.
 - **Wiadomości**: pierwsza z pytaniem o zgodę, oferta po „tak”, przypomnienie, skrypt rozmowy telefonicznej i odpowiedzi na obiekcje.
 
 ## Komendy
@@ -30,6 +31,7 @@
 | `/unslop-video <folder> [ifixed\|classic\|split\|all]` | filmiki |
 | `/unslop-compare <folder> [post\|story\|wide]` | obrazek przed/po |
 | `/unslop-quote <folder> [quick\|unslop\|rebuild]` | wycena PDF |
+| `/unslop-price <folder> [kwota] [rabat]` | zmiana ceny lub rabatu i ponowny render filmików i wyceny |
 | `/unslop-pitch <folder> [email\|dm\|linkedin\|telefon]` | wiadomości |
 | `/unslop-leads <plik z adresami>` | audyt do 25 stron i ranking leadów w CSV |
 | `/unslop-followup <folder> <odpowiedź klienta>` | następna wiadomość |
